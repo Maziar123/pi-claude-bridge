@@ -52,3 +52,13 @@ describe("omp context shape", () => {
 		assert.equal(toBridgeContext({ systemPrompt: "one", messages }).systemPrompt, "one");
 	});
 });
+
+describe("one-off calls", () => {
+	it("isolates pi and omp side calls and leaves turns on the session path", async () => {
+		const { isOneOffCall } = await import("../src/host-compat.js");
+		assert.equal(isOneOffCall({ cacheRetention: "none" }), true);
+		assert.equal(isOneOffCall({ oneOff: true, sessionId: "s" }), true);
+		assert.equal(isOneOffCall({ sessionId: "s" }), false);
+		assert.equal(isOneOffCall(undefined), false);
+	});
+});

@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as piAi from "@earendil-works/pi-ai";
 import * as piAiCompat from "@earendil-works/pi-ai/compat";
-import type { ToolCall, ToolCallArgumentsStream as PiToolCallArgumentsStream } from "@earendil-works/pi-ai";
+import type { SimpleStreamOptions, ToolCall, ToolCallArgumentsStream as PiToolCallArgumentsStream } from "@earendil-works/pi-ai";
 
 const isObject = (value: unknown): value is ToolCall["arguments"] => typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -38,6 +38,12 @@ export const ToolCallArgumentsStream: new () => ArgumentsStream =
 
 /** omp fills its one api registry from `pi.registerProvider`, so there the second registration has nowhere to go. */
 export const registerApiProvider: typeof piAiCompat.registerApiProvider = piAiCompat.registerApiProvider ?? (() => {});
+
+/** A side call that is not the conversation's next turn: pi's `cacheRetention: "none"`, or omp's `oneOff` flag. omp
+ *  runs two compaction summaries at once through the provider, where treating them as turns discards one. */
+export function isOneOffCall(options: (SimpleStreamOptions & { oneOff?: boolean }) | undefined): boolean {
+	return options?.cacheRetention === "none" || options?.oneOff === true;
+}
 
 /** Real directory of an installed package, found by walking `node_modules` up from this file. Static imports work
  *  under omp, but `require.resolve`, `import.meta.resolve` and `Bun.resolveSync` all fail there. */
