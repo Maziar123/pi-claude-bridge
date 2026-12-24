@@ -62,3 +62,16 @@ describe("one-off calls", () => {
 		assert.equal(isOneOffCall(undefined), false);
 	});
 });
+
+describe("registry provider check", () => {
+	it("answers on pi and omp registries", async () => {
+		const { registryHasProvider } = await import("../src/host-compat.js");
+		const known = (id) => id === "claude-bridge";
+		const pi = { getProvider: (id) => (known(id) ? {} : undefined) };
+		const omp = { getProviderModels: (id) => (known(id) ? [{}] : []) };
+		for (const registry of [pi, omp]) {
+			assert.equal(registryHasProvider(registry, "claude-bridge"), true);
+			assert.equal(registryHasProvider(registry, "other"), false);
+		}
+	});
+});
