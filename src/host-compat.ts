@@ -45,6 +45,13 @@ export function isOneOffCall(options: (SimpleStreamOptions & { oneOff?: boolean 
 	return options?.cacheRetention === "none" || options?.oneOff === true;
 }
 
+/** Whether this session's model registry already carries the provider: pi answers with `getProvider`, omp has no such
+ *  method and lists the provider's models instead. */
+export function registryHasProvider(registry: object, provider: string): boolean {
+	const r = registry as { getProvider?(id: string): unknown; getProviderModels?(id: string): unknown[] };
+	return r.getProvider ? Boolean(r.getProvider(provider)) : Boolean(r.getProviderModels?.(provider).length);
+}
+
 /** Real directory of an installed package, found by walking `node_modules` up from this file. Static imports work
  *  under omp, but `require.resolve`, `import.meta.resolve` and `Bun.resolveSync` all fail there. */
 export function packageDir(name: string): string | undefined {
