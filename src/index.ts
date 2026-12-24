@@ -1,5 +1,5 @@
-import { createAssistantMessageEventStream, ToolCallArgumentsStream, type AssistantMessage, type AssistantMessageEvent, type AssistantMessageEventStream, type Context, type ImageContent, type Model, type SimpleStreamOptions, type TextContent, type Tool, type UserMessage } from "@earendil-works/pi-ai";
-import { getModels, registerApiProvider } from "@earendil-works/pi-ai/compat";
+import { createAssistantMessageEventStream, type AssistantMessage, type AssistantMessageEvent, type AssistantMessageEventStream, type Context, type ImageContent, type Model, type SimpleStreamOptions, type TextContent, type Tool, type UserMessage } from "@earendil-works/pi-ai";
+import { getModels } from "@earendil-works/pi-ai/compat";
 import { isToolCallEventType, VERSION as PI_VERSION, type ExtensionAPI, type ExtensionUIContext } from "@earendil-works/pi-coding-agent";
 import { query, type EffortLevel, type SDKMessage, type SettingSource, type ThinkingConfig } from "@anthropic-ai/claude-agent-sdk";
 import type { Base64ImageSource, ContentBlockParam } from "@anthropic-ai/sdk/resources";
@@ -30,6 +30,7 @@ import { rateLimitResponse } from "./rate-limit.js";
 import { BRIDGE_VERSION, packageVersion, setTraceNotifier, traceAssertReady, traceEvent, traceId, traceInput, traceQueryStart, traceSignalId, traceSnapshot, traceStrict } from "./cache-trace.js";
 import { DEBUG, debug, makeCliDebugOptions, moduleInstanceId } from "./debug.js";
 import { bundledClaudeExecutable, CC_CHILD_ENV, ccChildEnv, CLAUDE_MD_EXCLUDES, errorMessage, REASONING_TO_EFFORT, resultErrorText } from "./cc-child.js";
+import { isOneOffCall, registerApiProvider, ToolCallArgumentsStream } from "./host-compat.js";
 
 /** Unconditional diagnostic dump — for "should never happen" paths. Creates pi's agent
  *  dir itself: callers run inside streamSimple, where a missing dir must not throw. */
@@ -1835,10 +1836,10 @@ function streamClaudeAgentSdk(model: Model<any>, context: Context, options?: Sim
 	traceInput(traceCallId, sourceContext, context, model, options);
 
 	// Pi's compaction, branch-summary and bug-report calls use cacheRetention:"none"
-	// in completeSummarization. Their prompts are one-off, so route them to an isolated
-	// persistSession:false CC process without session sync.
-	if (options?.cacheRetention === "none") {
-		debug(`provider: one-off summarizer call (cacheRetention none) routed to isolated summary, msgs=${context.messages.length}`);
+	// in completeSummarization; omp marks its side calls oneOff. Their prompts are one-off,
+	// so route them to an isolated persistSession:false CC process without session sync.
+	if (isOneOffCall(options)) {
+		debug(`provider: one-off call routed to isolated summary, msgs=${context.messages.length}`);
 		traceEvent("route", { callId: traceCallId, route: "isolated-summary" });
 		return isolatedStreamFn(model, context, options, traceCallId);
 	}

@@ -3,6 +3,8 @@
 
 import type { EffortLevel, SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import { createRequire } from "node:module";
+import { join } from "node:path";
+import { packageDir } from "./host-compat.js";
 
 // Applied to every Claude Code subprocess the bridge spawns — provider and compact
 // summary. One place, so a guard is added once rather than twice, and so a missing
@@ -107,7 +109,9 @@ let bundledExecutable: string | null | undefined;
 // when none is found: the SDK then reports its own error.
 export function bundledClaudeExecutable(): string | undefined {
 	if (bundledExecutable === undefined) {
-		const sdkRequire = createRequire(createRequire(import.meta.url).resolve(SDK_PACKAGE));
+		const sdkDir = packageDir(SDK_PACKAGE);
+		if (!sdkDir) return undefined;
+		const sdkRequire = createRequire(join(sdkDir, "package.json"));
 		const { platform, arch } = process;
 		const packages = platform === "android" ? [`${SDK_PACKAGE}-linux-${arch}-android`]
 			: platform === "linux" ? [`${SDK_PACKAGE}-linux-${arch}`, `${SDK_PACKAGE}-linux-${arch}-musl`]

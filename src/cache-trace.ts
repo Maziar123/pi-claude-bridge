@@ -25,9 +25,9 @@ import { VERSION as PI_VERSION } from "@earendil-works/pi-coding-agent";
 import { createHash, randomBytes } from "node:crypto";
 import { getSessionPath, normalizeProjectPath } from "cc-session-io";
 import { appendFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { packageDir } from "./host-compat.js";
 
 interface TraceRun {
 	dir: string;
@@ -69,14 +69,8 @@ export function resetTraceForTests(): void {
 }
 
 export function packageVersion(name: string): string | null {
-	try {
-		const require = createRequire(import.meta.url);
-		let dir = dirname(require.resolve(name));
-		while (!existsSync(join(dir, "package.json"))) dir = dirname(dir);
-		return JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).version ?? null;
-	} catch {
-		return null; // not resolvable from here: recorded as unknown
-	}
+	const dir = packageDir(name);
+	return dir ? JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).version ?? null : null;
 }
 
 export const BRIDGE_VERSION: string = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "package.json"), "utf8")).version;

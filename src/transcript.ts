@@ -20,6 +20,9 @@ import {
  * unchanged because systemless one-off calls already use the bridge-compatible shape.
  */
 export function toBridgeContext(context: Context): Context {
+	// omp sends the prompt as a list of sections in `systemPrompt`, not as pi's system messages.
+	const sections: unknown = context.systemPrompt;
+	if (Array.isArray(sections)) context = { ...context, systemPrompt: sections.join("\n\n") || undefined };
 	if (!context.messages.some((message) => message.role === "system")) return context;
 	const head = getCurrentSystemMessage(context.messages);
 	const tools = getCurrentTools(context.messages);
